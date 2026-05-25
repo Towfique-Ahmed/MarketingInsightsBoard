@@ -52,12 +52,40 @@ try {
     // Surface a friendly setup message if the DB is not reachable yet.
     http_response_code(500);
     $msg = htmlspecialchars($e->getMessage(), ENT_QUOTES);
+
+    $db = $config['db'];
+    $diag = $config['diagnostics']['env'] ?? ['checked' => [], 'loaded' => null];
+    $loaded = $diag['loaded'] ? htmlspecialchars($diag['loaded'], ENT_QUOTES) : '<strong>none — no .env file was found</strong>';
+    $rows = '';
+    foreach ($diag['checked'] as $c) {
+        $mark = $c['readable'] ? '✅ found' : '— not found';
+        $rows .= '<li><code>' . htmlspecialchars($c['path'], ENT_QUOTES) . '</code> &nbsp; ' . $mark . '</li>';
+    }
+    $eff = sprintf(
+        "driver:   %s\nhost:     %s\nport:     %d\ndatabase: %s\nusername: %s\npassword: %s",
+        htmlspecialchars($db['driver'], ENT_QUOTES),
+        htmlspecialchars($db['host'], ENT_QUOTES),
+        $db['port'],
+        htmlspecialchars($db['database'], ENT_QUOTES),
+        htmlspecialchars($db['username'], ENT_QUOTES),
+        $db['password'] === '' ? '(empty / not set)' : '(set, ' . strlen($db['password']) . ' chars)'
+    );
+
     echo "<!doctype html><meta charset=utf-8><title>Setup needed</title>"
-        . "<body style='font-family:system-ui;max-width:640px;margin:80px auto;padding:24px;line-height:1.6'>"
+        . "<body style='font-family:system-ui;max-width:760px;margin:60px auto;padding:24px;line-height:1.6;color:#0f172a'>"
         . "<h1>Database connection failed</h1>"
-        . "<p>The app could not connect to the database. Check your <code>.env</code> / environment variables "
-        . "(<code>DB_HOST</code>, <code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code>).</p>"
-        . "<pre style='background:#f1f5f9;padding:12px;border-radius:8px;white-space:pre-wrap'>$msg</pre></body>";
+        . "<p>The app could not connect to the database. The credentials actually in use are shown below — "
+        . "if <code>username</code> is <code>root</code> and <code>password</code> is empty, your settings are not being read.</p>"
+        . "<h3>MySQL error</h3>"
+        . "<pre style='background:#fef2f2;padding:12px;border-radius:8px;white-space:pre-wrap'>$msg</pre>"
+        . "<h3>Effective database settings</h3>"
+        . "<pre style='background:#f1f5f9;padding:12px;border-radius:8px;white-space:pre-wrap'>$eff</pre>"
+        . "<h3>.env file search</h3>"
+        . "<p>Loaded from: $loaded</p>"
+        . "<ul>$rows</ul>"
+        . "<p style='color:#64748b'>Place a <code>.env</code> file at one of the &ldquo;not found&rdquo; paths above "
+        . "(the first one is recommended), then reload. Alternatively set <code>DB_*</code> environment variables in the xCloud panel.</p>"
+        . "</body>";
     exit;
 }
 
