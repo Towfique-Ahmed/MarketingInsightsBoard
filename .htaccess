@@ -1,0 +1,15 @@
+# Fallback for hosts where the web root is the repository root instead of /public.
+# Prefer configuring the web root to the "public" directory in your xCloud panel.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Avoid an internal redirect loop once the path is already under /public.
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Block direct web access to application internals (defense in depth).
+<FilesMatch "\.(php|sqlite|sqlite3|db|env)$">
+    <IfModule !mod_rewrite.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
