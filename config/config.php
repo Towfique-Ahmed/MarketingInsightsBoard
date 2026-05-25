@@ -41,6 +41,14 @@ if (!function_exists('env')) {
         }
         $value = getenv($key);
         if ($value === false || $value === '') {
+            // Some SAPIs (notably PHP-FPM with clear_env) expose variables via
+            // the superglobals but not getenv(), so check those too.
+            if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+                return $_ENV[$key];
+            }
+            if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+                return $_SERVER[$key];
+            }
             return $default;
         }
         return $value;
